@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+/*
+ * The look is "Lagoon": a soft aqua page, white cards and one deep teal block at the top of each screen.
+ * Money in is green and money due is red. The other accents mark what kind of thing a row is.
+ */
+:root {
+  color-scheme: light dark;
+  --cover: #075e66;
+  --on-cover: #ffffff;
+  --on-cover-soft: #b5e6e4;
+  --page: #eef6f6;
+  --surface: #ffffff;
+  --shade: #e0f1f0;
+  --rule: #d3e6e6;
+  --ink: #0d2b30;
+  --ink-soft: #4d6a6f;
+  --line: #6b878b;
+  --link: #076872;
+  --credit: #17693f;
+  --debit: #b3261e;
+  --notice: #fff0cc;
+  --aqua: #5eead4;
+  --coral: #ffb4a2;
+  --amber: #ffd166;
+  --tint-aqua: #d5f5ef;
+  --on-tint-aqua: #075e66;
+  --tint-coral: #ffe3dc;
+  --on-tint-coral: #9a2f16;
+  --tint-amber: #fff0cc;
+  --on-tint-amber: #7a5200;
+  --tint-violet: #ebe6ff;
+  --on-tint-violet: #4b31a8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cover: #0f6b66;
+    --on-cover-soft: #c4efea;
+    --page: #0b0f14;
+    --surface: #161d26;
+    --shade: #222c38;
+    --rule: #28333f;
+    --ink: #edf2f7;
+    --ink-soft: #9facbc;
+    --line: #6a7a8d;
+    --link: #5eead4;
+    --credit: #6fdb9f;
+    --debit: #ff8f87;
+    --notice: #46370f;
+    --tint-aqua: #11393a;
+    --on-tint-aqua: #7ef0dd;
+    --tint-coral: #43231f;
+    --on-tint-coral: #ffbfb0;
+    --tint-amber: #3d3012;
+    --on-tint-amber: #ffd97a;
+    --tint-violet: #2a2650;
+    --on-tint-violet: #c7bbff;
+  }
+}
+
+@theme inline {
+  --color-cover: var(--cover);
+  --color-on-cover: var(--on-cover);
+  --color-on-cover-soft: var(--on-cover-soft);
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-shade: var(--shade);
+  --color-rule: var(--rule);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-link: var(--link);
+  --color-credit: var(--credit);
+  --color-debit: var(--debit);
+  --color-notice: var(--notice);
+  --color-aqua: var(--aqua);
+  --color-coral: var(--coral);
+  --color-amber: var(--amber);
+  --color-tint-aqua: var(--tint-aqua);
+  --color-on-tint-aqua: var(--on-tint-aqua);
+  --color-tint-coral: var(--tint-coral);
+  --color-on-tint-coral: var(--on-tint-coral);
+  --color-tint-amber: var(--tint-amber);
+  --color-on-tint-amber: var(--on-tint-amber);
+  --color-tint-violet: var(--tint-violet);
+  --color-on-tint-violet: var(--on-tint-violet);
+  --font-sans: "Manrope Variable", system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  :focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
+/* Every amount uses this, so digits line up in columns. */
+@utility figure {
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+/* A "show more" line: the arrow follows the words, and the words line up with the text inside cards. */
+@utility disclosure {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+  padding-inline: 1rem;
+  font-weight: 600;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+  &::after {
+    content: "";
+    width: 0.45rem;
+    height: 0.45rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  details[open] > &::after {
+    transform: translateY(2px) rotate(-135deg);
+  }
+  ul & {
+    padding-inline: 0;
+  }
+}
+
+@layer base {
+  input[type="file"] {
+    padding-block: 0.375rem;
+  }
+  input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    min-height: 2.25rem;
+    border: 0;
+    border-radius: 0.6rem;
+    background: var(--shade);
+    padding-inline: 0.75rem;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+  }
+}
