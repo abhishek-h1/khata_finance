@@ -32,7 +32,7 @@ export default async function AccountsPage() {
         {accounts.length > 0 && (
           <Link href="/net-worth" className="block">
             <p className="mt-4 text-on-cover-soft underline">Net worth</p>
-            <Amount value={net} className="text-5xl font-semibold" />
+            <Amount value={net} className="hero-figure" />
             <p className="mt-1 text-on-cover-soft">
               <Amount value={assets} /> owned, <Amount value={liabilities} /> owed
             </p>

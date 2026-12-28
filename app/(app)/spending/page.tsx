@@ -54,14 +54,14 @@ export default async function SpendingPage({ searchParams }: { searchParams: Pro
     <>
       <PageCover title="Spending" action={<ButtonLink look="onCover" href="/spending/new">Add</ButtonLink>}>
         <p className="mt-4 text-on-cover-soft">Spent, {formatDay(period.start)} to {formatDay(period.end)}</p>
-        <Amount value={report.total === 0 ? 0 : -report.total} className="text-5xl font-semibold" />
+        <Amount value={report.total === 0 ? 0 : -report.total} className="hero-figure" />
         <nav aria-label="Period" className="mt-2 flex justify-between gap-4">
           <Link className={navClass} href={periodLink(periodFor(addDays(period.start, -1), monthStartDay).start)}><ChevronLeft aria-hidden size={18} />Previous</Link>
           <Link className={navClass} href={periodLink(addDays(period.end, 1))}>Next<ChevronRight aria-hidden size={18} /></Link>
         </nav>
       </PageCover>
       <PageBody>
-        <ul className="divide-y divide-rule rounded-2xl bg-surface px-4">
+        <ul className="divide-y divide-rule card px-4">
           <LedgerRow icon={<IconTile tone="amber"><Gauge /></IconTile>} href="/budgets" title="Budgets" value={<ChevronRight aria-hidden size={18} className="text-ink-soft" />} />
           {toSort.groups.length > 0 && (
             <LedgerRow icon={<IconTile tone="violet"><Tag /></IconTile>} href="/spending/sort" title="Sort categories" value={<ChevronRight aria-hidden size={18} className="text-ink-soft" />} />

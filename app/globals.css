@@ -1,60 +1,79 @@
 @import "tailwindcss";
 
 /*
- * The look is "Lagoon": a soft aqua page, white cards and one deep teal block at the top of each screen.
+ * The look is "Lagoon Night": a calm grey-blue page, white cards with a hairline edge and a soft lift,
+ * and one deep teal-to-indigo block at the top of each screen with a faint glow.
  * Money in is green and money due is red. The other accents mark what kind of thing a row is.
  */
 :root {
   color-scheme: light dark;
-  --cover: #075e66;
+  --cover: #0b3d45;
+  --cover-from: #0a4a52;
+  --cover-to: #1e2a5e;
+  --glow-a: rgb(45 212 191 / 0.28);
+  --glow-b: rgb(129 140 248 / 0.38);
   --on-cover: #ffffff;
-  --on-cover-soft: #b5e6e4;
-  --page: #eef6f6;
+  --on-cover-soft: #c3e7e6;
+  --accent: #0f766e;
+  --on-accent: #ffffff;
+  --page: #f3f5f8;
   --surface: #ffffff;
-  --shade: #e0f1f0;
-  --rule: #d3e6e6;
-  --ink: #0d2b30;
-  --ink-soft: #4d6a6f;
-  --line: #6b878b;
-  --link: #076872;
+  --raised: #ffffff;
+  --shade: #eaf2f3;
+  --rule: #e3e8ee;
+  --edge: rgb(15 23 42 / 0.07);
+  --shadow: rgb(15 23 42 / 0.08);
+  --ink: #0d1b24;
+  --ink-soft: #55656f;
+  --line: #8795a0;
+  --link: #0b6b73;
   --credit: #17693f;
   --debit: #b3261e;
   --notice: #fff0cc;
-  --aqua: #5eead4;
-  --coral: #ffb4a2;
-  --amber: #ffd166;
-  --tint-aqua: #d5f5ef;
+  --aqua: #2dd4bf;
+  --coral: #fb8a72;
+  --amber: #fbbf24;
+  --tint-aqua: #d7f5ef;
   --on-tint-aqua: #075e66;
   --tint-coral: #ffe3dc;
   --on-tint-coral: #9a2f16;
   --tint-amber: #fff0cc;
   --on-tint-amber: #7a5200;
-  --tint-violet: #ebe6ff;
+  --tint-violet: #ebe7ff;
   --on-tint-violet: #4b31a8;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --cover: #0f6b66;
-    --on-cover-soft: #c4efea;
-    --page: #0b0f14;
-    --surface: #161d26;
-    --shade: #222c38;
-    --rule: #28333f;
+    --cover: #0f4f55;
+    --cover-from: #0b3a40;
+    --cover-to: #1b1f4b;
+    --glow-a: rgb(45 212 191 / 0.22);
+    --glow-b: rgb(129 140 248 / 0.32);
+    --on-cover-soft: #b9e3df;
+    --accent: #2dd4bf;
+    --on-accent: #042321;
+    --page: #07090d;
+    --surface: #10151c;
+    --raised: #161d26;
+    --shade: #1c2530;
+    --rule: #222c37;
+    --edge: rgb(255 255 255 / 0.06);
+    --shadow: rgb(0 0 0 / 0.45);
     --ink: #edf2f7;
-    --ink-soft: #9facbc;
+    --ink-soft: #9aa8b8;
     --line: #6a7a8d;
     --link: #5eead4;
     --credit: #6fdb9f;
     --debit: #ff8f87;
     --notice: #46370f;
-    --tint-aqua: #11393a;
+    --tint-aqua: #0f3a38;
     --on-tint-aqua: #7ef0dd;
     --tint-coral: #43231f;
     --on-tint-coral: #ffbfb0;
     --tint-amber: #3d3012;
     --on-tint-amber: #ffd97a;
-    --tint-violet: #2a2650;
+    --tint-violet: #27244d;
     --on-tint-violet: #c7bbff;
   }
 }
@@ -63,10 +82,14 @@
   --color-cover: var(--cover);
   --color-on-cover: var(--on-cover);
   --color-on-cover-soft: var(--on-cover-soft);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
   --color-page: var(--page);
   --color-surface: var(--surface);
+  --color-raised: var(--raised);
   --color-shade: var(--shade);
   --color-rule: var(--rule);
+  --color-edge: var(--edge);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-line: var(--line);
@@ -88,6 +111,45 @@
   --font-sans: "Manrope Variable", system-ui, sans-serif;
 }
 
+/* The block at the top of each screen: deep teal fading to indigo, with two soft glows. */
+@utility cover-bg {
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--glow-b), transparent 55%),
+    radial-gradient(90% 80% at 0% 100%, var(--glow-a), transparent 60%),
+    linear-gradient(140deg, var(--cover-from), var(--cover-to));
+}
+
+/* A white card with a hairline edge and a soft lift. Use for every grouped block in the body. */
+@utility card {
+  background: var(--surface);
+  border-radius: 1.25rem;
+  box-shadow: 0 0 0 1px var(--edge), 0 1px 2px var(--shadow), 0 10px 28px -18px var(--shadow);
+}
+
+/* Frosted glass, for things that float over the page, such as the tab bar. */
+@utility glass {
+  background: color-mix(in oklab, var(--raised) 78%, transparent);
+  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: 0 0 0 1px var(--edge), 0 12px 32px -12px var(--shadow);
+}
+
+/* The one big figure in a cover. */
+@utility hero-figure {
+  font-size: clamp(2.5rem, 11vw, 3.25rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+/* A small heading above a group, such as "Balances". */
+@utility eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+}
+
 @layer base {
   body {
     background: var(--page);
@@ -95,6 +157,13 @@
     font-family: var(--font-sans);
     font-size: 1rem;
     line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.015em;
   }
   :focus-visible {
     outline: 2px solid var(--link);
@@ -148,7 +217,7 @@
     margin-right: 0.75rem;
     min-height: 2.25rem;
     border: 0;
-    border-radius: 0.6rem;
+    border-radius: 999px;
     background: var(--shade);
     padding-inline: 0.75rem;
     color: var(--ink);

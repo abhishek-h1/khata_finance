@@ -45,7 +45,9 @@ Work comes as numbered files in `prompts/`. Do exactly one per session. Do not s
 
 ## Style
 
-- Reuse `PageCover`, `PageBody`, `Ledger`, `LedgerRow`, `TextField`, `SelectField`, `Button`, `IconTile` and `EmptyState`. The look is "Lagoon": a soft aqua page, white rounded cards and one teal block at the top. No shadows or gradients.
+- Reuse `PageCover`, `PageBody`, `Ledger`, `LedgerRow`, `TextField`, `SelectField`, `Button`, `IconTile`, `QuickAction` and `EmptyState`. The look is "Lagoon Night": a calm grey-blue page, white cards with a hairline edge and a soft lift, and one glowing teal-to-indigo block at the top of each screen.
+- Use the utilities in `app/globals.css` instead of writing your own: `cover-bg` for the top block, `card` for any grouped block, `glass` for anything that floats, `hero-figure` for the one big figure in a cover. Do not add other gradients or shadows.
+- The tab bar is Home, Spending, Add, Bills and More. A new screen that is not under one of the first four goes on the More screen (`app/(app)/more/page.tsx`) and in `MORE_PATHS` in `components/nav.tsx`.
 - Use the colour names in `app/globals.css` (`text-ink-soft`, `bg-surface`). No hex values in components, so dark mode keeps working.
 - Green and red mean money in and money due. Do not use them for decoration, and never rely on colour alone.
 - Tap targets are at least 44px high. Every input has a visible label.

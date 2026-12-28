@@ -30,7 +30,7 @@ export default async function SortPage() {
         {groups.length === 0 ? (
           <EmptyState title="All sorted">New entries without a category will show up here.</EmptyState>
         ) : (
-          <ul className="divide-y divide-rule rounded-2xl bg-surface px-4">
+          <ul className="divide-y divide-rule card px-4">
             {groups.slice(0, SHOWN).map((group) => (
               <SortRow key={`${group.kind} ${group.key}`} group={group} categories={categories} save={saveGroup.bind(null, group.key, group.kind)}
                 accounts={accounts.map(({ id, name, kind }) => ({ id, name, kind }))}

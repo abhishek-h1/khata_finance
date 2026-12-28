@@ -54,7 +54,7 @@ export default async function ForecastPage() {
     <>
       <PageCover title="Forecast">
         <p className="mt-4 text-on-cover-soft">In your bank and cash accounts by the end of {formatMonth(months[months.length - 1].month)}</p>
-        <Amount value={whole(end)} className="text-5xl font-semibold" />
+        <Amount value={whole(end)} className="hero-figure" />
         {on && <p className="text-on-cover-soft">With your switched-on scenarios</p>}
       </PageCover>
       <PageBody>
@@ -91,7 +91,7 @@ export default async function ForecastPage() {
         </div>
 
         {scenarios.length > 0 && (
-          <div className="rounded-2xl bg-surface px-3 py-1">
+          <div className="card px-3 py-1">
           <table className="w-full text-[0.875rem]">
             <caption className="pt-2 pb-1 text-left text-base font-extrabold">Compare</caption>
             <thead>
@@ -119,7 +119,7 @@ export default async function ForecastPage() {
           </div>
         )}
 
-        <div className="rounded-2xl bg-surface px-3 py-1">
+        <div className="card px-3 py-1">
         <table className="w-full text-[0.875rem]">
           <caption className="sr-only">Balance month by month</caption>
           <thead>

@@ -43,7 +43,7 @@ export default async function NetWorthPage() {
   return (
     <>
       <PageCover title="Net worth" back="/accounts">
-        <Amount value={net} className="mt-4 block text-5xl font-semibold" />
+        <Amount value={net} className="mt-4 block hero-figure" />
         <p className="mt-1 text-on-cover-soft">
           <Amount value={assets} /> owned, <Amount value={liabilities} /> owed
         </p>

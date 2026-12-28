@@ -31,7 +31,7 @@ export default async function GoalsPage() {
 
         <details open={active.length === 0}>
           <summary className="disclosure min-h-11 py-2 text-link">Add a goal</summary>
-          <div className="rounded-2xl bg-surface p-4">
+          <div className="card p-4">
             <GoalForm save={saveGoal} />
           </div>
         </details>
@@ -39,7 +39,7 @@ export default async function GoalsPage() {
         {finished.length > 0 && (
           <details>
             <summary className="disclosure min-h-11 py-2 text-link">Archived goals</summary>
-            <ul className="divide-y divide-rule rounded-2xl bg-surface px-4">
+            <ul className="divide-y divide-rule card px-4">
               {finished.map((goal) => (
                 <li key={goal.id} className="flex min-h-14 items-center justify-between gap-3 py-2">
                   <span className="min-w-0 truncate">{goal.name}</span>
@@ -60,7 +60,7 @@ function Card({ goal, month }: { goal: Goal; month: Month }) {
   const reached = goal.saved >= goal.target;
   const share = Math.min(100, (goal.saved / goal.target) * 100);
   return (
-    <section className="grid grid-cols-1 gap-3 rounded-2xl bg-surface p-4">
+    <section className="grid grid-cols-1 gap-3 card p-4">
       <h2 className="truncate font-extrabold">{goal.name}</h2>
       <p>
         <Amount value={goal.saved} className="text-2xl font-semibold" /> <span className="text-ink-soft">of <Amount value={goal.target} /></span>

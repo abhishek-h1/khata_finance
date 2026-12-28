@@ -57,7 +57,7 @@ export default async function CardPage({ params }: { params: Promise<{ accountId
             {rows.length === 0 ? (
               <p className="px-4 text-ink-soft">No transactions.</p>
             ) : (
-              <ul className="divide-y divide-rule overflow-hidden rounded-2xl bg-surface px-4">
+              <ul className="divide-y divide-rule overflow-hidden card px-4">
                 {rows.map((row) => (
                   <LedgerRow
                     key={row.id}

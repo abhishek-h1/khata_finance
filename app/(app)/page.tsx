@@ -1,7 +1,7 @@
-import { CalendarClock, Gauge, Plus, Settings, Tag } from "lucide-react";
+import { ArrowLeftRight, CalendarClock, FileUp, Gauge, Settings, Tag, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { AccountIcon } from "@/components/account-icon";
-import { Amount, ButtonLink, EmptyState, IconTile, Ledger, LedgerRow, PageBody, PageCover } from "@/components/ui";
+import { Amount, ButtonLink, EmptyState, IconTile, Ledger, LedgerRow, PageBody, PageCover, QuickAction } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { homeSummary } from "@/lib/data/home";
 import { getDb } from "@/lib/db";
@@ -25,24 +25,19 @@ export default async function HomePage() {
     <>
       <PageCover
         title="Khata"
-        action={
-          <div className="flex gap-2">
-            <ButtonLink look="onCover" href="/settings" aria-label="Settings" className="w-11 px-0!"><Settings aria-hidden size={20} /></ButtonLink>
-            <ButtonLink look="onCover" href="/spending/new"><Plus aria-hidden size={18} />Add</ButtonLink>
-          </div>
-        }
+        action={<ButtonLink look="onCover" href="/settings" aria-label="Settings" className="w-11 px-0!"><Settings aria-hidden size={20} /></ButtonLink>}
       >
         {home.accounts.length > 0 && (
           <>
-            <p className="mt-4 text-on-cover-soft">{short ? "Not enough to cover what is planned" : "Safe to spend"}</p>
-            <p className="flex flex-wrap items-baseline gap-x-3">
-              <span className="figure text-5xl font-extrabold tracking-tight">{short ? `Short by ${formatPaise(-home.safe)}` : formatPaise(home.safe)}</span>
+            <p className="mt-5 font-semibold text-on-cover-soft">{short ? "Not enough to cover what is planned" : "Safe to spend"}</p>
+            <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
+              <span className="figure hero-figure">{short ? `Short by ${formatPaise(-home.safe)}` : formatPaise(home.safe)}</span>
               <span className="text-on-cover-soft">until {salary}</span>
             </p>
             {!short && split.length > 0 && (
-              <div className="mt-3">
-                <div aria-hidden className="flex h-2.5 gap-0.5 overflow-hidden rounded-full">
-                  {split.map((part) => <span key={part.label} className={part.colour} style={{ flexGrow: part.amount }} />)}
+              <div className="mt-4">
+                <div aria-hidden className="flex h-2 gap-1 overflow-hidden rounded-full">
+                  {split.map((part) => <span key={part.label} className={`${part.colour} rounded-full`} style={{ flexGrow: part.amount }} />)}
                 </div>
                 <ul className="mt-2 flex flex-wrap gap-x-4 text-[0.875rem] text-on-cover-soft">
                   {split.map((part) => (
@@ -76,6 +71,14 @@ export default async function HomePage() {
         )}
       </PageCover>
       <PageBody>
+        {home.accounts.length > 0 && (
+          <nav aria-label="Shortcuts" className="-mt-1 grid grid-cols-4 gap-2.5">
+            <QuickAction href="/transfers/new" label="Move money" tone="aqua"><ArrowLeftRight /></QuickAction>
+            <QuickAction href="/import" label="Import" tone="violet"><FileUp /></QuickAction>
+            <QuickAction href="/forecast" label="Forecast" tone="violet"><TrendingUp /></QuickAction>
+            <QuickAction href="/budgets" label="Budgets" tone="amber"><Gauge /></QuickAction>
+          </nav>
+        )}
         {home.accounts.length === 0 && (
           <EmptyState title="Add your first account" action={<ButtonLink href="/accounts/new">Add account</ButtonLink>}>
             Start with the bank account your salary comes into, then add your cards. Balances and forecasts build from there.
