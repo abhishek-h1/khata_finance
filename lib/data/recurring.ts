@@ -1,9 +1,11 @@
 import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
+import { cache } from "react";
 import type { Db } from "@/lib/db";
 import { accounts, categories, recurringItems, transactions } from "@/lib/db/schema";
 import type { Day } from "@/lib/domain/dates";
 import type { Paise } from "@/lib/domain/money";
 import { dueDates, recordWindow } from "@/lib/domain/recurring";
+import { movementRows } from "./accounts";
 import { createTransaction, TransactionError } from "./transactions";
 import { createTransfer } from "./transfers";
 
@@ -11,9 +13,7 @@ export type RecurringItem = typeof recurringItems.$inferSelect;
 export type RecurringInput = Omit<typeof recurringItems.$inferInsert, "id" | "active">;
 export type Upcoming = { item: RecurringItem; dueDate: Day; recorded: boolean };
 
-export async function listRecurring(db: Db): Promise<RecurringItem[]> {
-  return db.select().from(recurringItems).orderBy(asc(recurringItems.name));
-}
+export const listRecurring = cache(async (db: Db): Promise<RecurringItem[]> => db.select().from(recurringItems).orderBy(asc(recurringItems.name)));
 
 export async function getRecurring(db: Db, id: string): Promise<RecurringItem | null> {
   const [item] = await db.select().from(recurringItems).where(eq(recurringItems.id, id));
@@ -56,7 +56,6 @@ export async function setRecurringActive(db: Db, id: string, active: boolean): P
 }
 
 async function recordedDates(db: Db, itemIds: string[], from: Day, to: Day) {
-  if (!itemIds.length) return [];
   return db
     .select({ itemId: transactions.recurringItemId, date: transactions.date })
     .from(transactions)
@@ -65,13 +64,14 @@ async function recordedDates(db: Db, itemIds: string[], from: Day, to: Day) {
 
 /** Every due date of every active item in the range, in date order. */
 export async function upcoming(db: Db, from: Day, to: Day): Promise<Upcoming[]> {
-  const items = (await listRecurring(db)).filter((item) => item.active);
-  const recorded = await recordedDates(db, items.map((item) => item.id), recordWindow(from).from, recordWindow(to).to);
+  const [all, movements] = await Promise.all([listRecurring(db), movementRows(db)]);
+  const items = all.filter((item) => item.active);
+  const recorded = movements.filter((row) => row.recurringItemId);
   return items
     .flatMap((item) =>
       dueDates(item, from, to).map((dueDate) => {
         const window = recordWindow(dueDate);
-        return { item, dueDate, recorded: recorded.some((row) => row.itemId === item.id && row.date >= window.from && row.date <= window.to) };
+        return { item, dueDate, recorded: recorded.some((row) => row.recurringItemId === item.id && row.date >= window.from && row.date <= window.to) };
       }),
     )
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));

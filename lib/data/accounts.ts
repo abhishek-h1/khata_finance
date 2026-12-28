@@ -1,4 +1,5 @@
 import { asc, eq } from "drizzle-orm";
+import { cache } from "react";
 import type { Db } from "@/lib/db";
 import { accounts, transactions, valuations } from "@/lib/db/schema";
 import type { Day } from "@/lib/domain/dates";
@@ -8,12 +9,29 @@ import type { Paise } from "@/lib/domain/money";
 export type Account = typeof accounts.$inferSelect;
 export type AccountWithValue = Account & { value: Paise };
 
+// `cache` shares one read between everything drawn for a page. Server actions always read afresh.
+const accountRows = cache(async (db: Db) => db.select().from(accounts).orderBy(asc(accounts.createdAt), asc(accounts.name)));
+const valuationRows = cache(async (db: Db) => db.select().from(valuations));
+
+/** The bare facts of every transaction, read once per page. Do not change the rows. */
+export const movementRows = cache(async (db: Db) =>
+  db
+    .select({
+      accountId: transactions.accountId,
+      date: transactions.date,
+      amount: transactions.amount,
+      kind: transactions.kind,
+      recurringItemId: transactions.recurringItemId,
+    })
+    .from(transactions),
+);
+
 /** Every account with its worth at the end of `on`. Archived accounts are left out by default. */
 export async function listAccounts(db: Db, on: Day, options: { archived?: boolean } = {}): Promise<AccountWithValue[]> {
   const [rows, movements, values] = await Promise.all([
-    db.select().from(accounts).orderBy(asc(accounts.createdAt), asc(accounts.name)),
-    db.select({ accountId: transactions.accountId, date: transactions.date, amount: transactions.amount }).from(transactions),
-    db.select().from(valuations),
+    accountRows(db),
+    movementRows(db),
+    valuationRows(db),
   ]);
   return rows
     .filter((account) => options.archived || !account.archived)

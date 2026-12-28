@@ -1,10 +1,11 @@
 import { desc, eq } from "drizzle-orm";
+import { cache } from "react";
 import type { Db } from "@/lib/db";
-import { cardStatements, transactions } from "@/lib/db/schema";
+import { cardStatements } from "@/lib/db/schema";
 import { BILL_DATE_SLACK, billStatus, cycleFor, cycleNear, type BillStatus, type CardCycle } from "@/lib/domain/cards";
 import { addDays, daysBetween, formatDay, type Day } from "@/lib/domain/dates";
 import { sum, type Paise } from "@/lib/domain/money";
-import { listAccounts, type Account } from "./accounts";
+import { listAccounts, movementRows, type Account } from "./accounts";
 import { TransactionError } from "./transactions";
 
 export type Statement = typeof cardStatements.$inferSelect;
@@ -24,14 +25,10 @@ export function cycleOf(account: Account, day: Day): CardCycle {
   return cycleFor(day, account.billingDay, account.dueDay);
 }
 
-const movements = (db: Db, accountId: string) =>
-  db
-    .select({ date: transactions.date, amount: transactions.amount, kind: transactions.kind })
-    .from(transactions)
-    .where(eq(transactions.accountId, accountId));
+const movements = async (db: Db, accountId: string) => (await movementRows(db)).filter((row) => row.accountId === accountId);
 
-const statementsOf = (db: Db, accountId: string) =>
-  db.select().from(cardStatements).where(eq(cardStatements.accountId, accountId)).orderBy(desc(cardStatements.periodEnd));
+const statementRows = cache(async (db: Db) => db.select().from(cardStatements).orderBy(desc(cardStatements.periodEnd)));
+const statementsOf = async (db: Db, accountId: string) => (await statementRows(db)).filter((row) => row.accountId === accountId);
 
 /** The billing day's closing date for the cycle a saved bill belongs to. Banks move the real date a few days. */
 const usualEnd = (account: Account, billDate: Day) => cycleNear(billDate, account.billingDay!, account.dueDay!).end;

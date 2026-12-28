@@ -21,5 +21,7 @@ export async function updateSettings(_previous: FormState, data: FormData): Prom
 export async function signOut(): Promise<void> {
   await requireUser();
   await (await getAuth()).api.signOut({ headers: await headers() });
+  // Drops the recent tabs this browser still holds.
+  revalidatePath("/", "layout");
   redirect("/sign-in");
 }

@@ -55,10 +55,15 @@ export async function homeSummary(db: Db, on: Day) {
   );
   const bills = [...cardBills, ...repeating].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
 
-  const [limits, report, mains] = await Promise.all([
+  const [limits, report, mains, uncategorised] = await Promise.all([
     budgetsFor(db, monthOf(period.start)),
     spendingByCategory(db, { from: period.start, to: period.end }),
     listCategories(db),
+    db
+      .select({ id: transactions.id, date: transactions.date })
+      .from(transactionSplits)
+      .innerJoin(transactions, eq(transactionSplits.transactionId, transactions.id))
+      .where(and(isNull(transactionSplits.categoryId), inArray(transactions.kind, ["expense", "income"]))),
   ]);
   const daysTotal = daysBetween(period.start, period.end) + 1;
   const daysPassed = daysBetween(period.start, on) + 1;
@@ -72,12 +77,6 @@ export async function homeSummary(db: Db, on: Day) {
     })
     .filter((row) => row.state !== "fine")
     .sort((a, b) => Number(b.state === "over") - Number(a.state === "over"));
-
-  const uncategorised = await db
-    .select({ id: transactions.id, date: transactions.date })
-    .from(transactionSplits)
-    .innerJoin(transactions, eq(transactionSplits.transactionId, transactions.id))
-    .where(and(isNull(transactionSplits.categoryId), inArray(transactions.kind, ["expense", "income"])));
 
   return {
     bankAndCash,

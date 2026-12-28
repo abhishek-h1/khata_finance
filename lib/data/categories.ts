@@ -1,4 +1,5 @@
 import { asc, eq, or } from "drizzle-orm";
+import { cache } from "react";
 import type { Db } from "@/lib/db";
 import { categories } from "@/lib/db/schema";
 
@@ -10,10 +11,12 @@ export type CategoryKind = Category["kind"];
 export class CategoryError extends Error {}
 
 const ordered = (db: Db) => db.select().from(categories).orderBy(asc(categories.sortOrder), asc(categories.name));
+/** Shared by everything drawn for a page. */
+const categoryRows = cache(async (db: Db) => ordered(db));
 
 /** Main categories with their subcategories. Archived ones are left out by default. */
 export async function listCategories(db: Db, options: { archived?: boolean } = {}): Promise<MainCategory[]> {
-  const rows = (await ordered(db)).filter((row) => options.archived || !row.archived);
+  const rows = (await categoryRows(db)).filter((row) => options.archived || !row.archived);
   return rows
     .filter((row) => row.parentId === null)
     .map((main) => ({ ...main, children: rows.filter((row) => row.parentId === main.id) }));

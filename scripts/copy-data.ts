@@ -36,7 +36,7 @@ async function main() {
     console.log("Done. Your data is online.");
   } finally {
     await client.end({ timeout: 5 });
-    // An open local database keeps the command from finishing.
+    // Close both databases, then leave: the command must not sit waiting on either.
     await files?.close();
     rmSync(folder, { recursive: true, force: true });
   }

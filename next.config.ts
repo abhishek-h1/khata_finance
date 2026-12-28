@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"] } } },
   devIndicators: false,
   poweredByHeader: false,
+  // A tab opened in the last 30 seconds shows at once. Saving anything clears this, because every action revalidates.
+  experimental: { staleTimes: { dynamic: 30 } },
   async headers() {
     return [
       {

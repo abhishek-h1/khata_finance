@@ -1,14 +1,13 @@
-import { eq } from "drizzle-orm";
 import type { Db } from "@/lib/db";
-import { transactions, transactionSplits } from "@/lib/db/schema";
 import { addMonths, dayInMonth, monthOf, type Day, type Month } from "@/lib/domain/dates";
 import { usualSpending, type CategorySpend, type forecast } from "@/lib/domain/forecast";
 import { sum, type Paise } from "@/lib/domain/money";
 import { dueDates } from "@/lib/domain/recurring";
-import { listAccounts, type Account } from "./accounts";
+import { listAccounts, movementRows, type Account } from "./accounts";
 import { budgetsFor } from "./budgets";
 import { listCategories } from "./categories";
 import { listRecurring, upcoming, type RecurringItem } from "./recurring";
+import { spendingSplits } from "./reports";
 import { getSettings } from "./settings";
 
 export type RecurringLine = { id: string; name: string; amount: Paise; frequency: RecurringItem["frequency"]; group: "income" | "fixed" | "investment" };
@@ -65,21 +64,7 @@ export async function forecastInput(db: Db, on: Day): Promise<ForecastData> {
 
   // Usual spending: splits of the last three full calendar months, without anything a repeating item covers.
   const covered = new Set(active.filter((item) => item.kind === "expense").flatMap((item) => item.categoryId ?? []));
-  const [rows, dates] = await Promise.all([
-    db
-      .select({
-        categoryId: transactionSplits.categoryId,
-        amount: transactionSplits.amount,
-        date: transactions.date,
-        oneTime: transactions.oneTime,
-        accountId: transactions.accountId,
-        recurringItemId: transactions.recurringItemId,
-      })
-      .from(transactionSplits)
-      .innerJoin(transactions, eq(transactionSplits.transactionId, transactions.id))
-      .where(eq(transactions.kind, "expense")),
-    db.select({ date: transactions.date }).from(transactions),
-  ]);
+  const [rows, dates] = await Promise.all([spendingSplits(db), movementRows(db)]);
   const firstMonths = [-3, -2, -1].map((offset) => addMonths(month, offset));
   const usable = rows.filter((row) => !row.recurringItemId && !(row.categoryId && covered.has(row.categoryId)));
   const spends: CategorySpend[] = usable.map((row) => ({ categoryId: row.categoryId ?? NONE, month: monthOf(row.date), amount: row.amount, oneTime: row.oneTime }));
