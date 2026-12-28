@@ -19,6 +19,14 @@ export function cycleFor(day: Day, billingDay: number, dueDay: number): CardCycl
   };
 }
 
+/** How far a real bill date may sit from the card's billing day. */
+export const BILL_DATE_SLACK = 7;
+
+/** The cycle a real bill date belongs to: the one that closes nearest to it. */
+export function cycleNear(billDate: Day, billingDay: number, dueDay: number): CardCycle {
+  return cycleFor(addDays(billDate, -15), billingDay, dueDay);
+}
+
 export type BillStatus = "paid" | "part-paid" | "due" | "overdue";
 
 /** `totalDue` and `paid` are positive amounts. */

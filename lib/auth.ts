@@ -5,6 +5,7 @@ import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { eq } from "drizzle-orm";
 import { isAllowedEmail } from "./allowed-email";
 import { getDb } from "./db";
@@ -60,11 +61,11 @@ function devBypass(): boolean {
 
 /**
  * Call this first in every page under app/(app), every server action and every route handler.
- * A test fails if one is missing.
+ * A test fails if one is missing. The layout and page of one request share a single look-up.
  */
-export async function requireUser(): Promise<{ email: string }> {
+export const requireUser = cache(async (): Promise<{ email: string }> => {
   if (devBypass()) return { email: "dev@localhost" };
   const session = await (await getAuth()).api.getSession({ headers: await headers() });
   if (!session || !isAllowedEmail(session.user.email, session.user.emailVerified)) redirect("/sign-in");
   return { email: session.user.email };
-}
+});

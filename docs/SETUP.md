@@ -24,6 +24,16 @@ git push -u origin main
 
 To keep your real data away from development, blank out both lines again afterwards. The app then goes back to the local `.data` database.
 
+### Copy your local data online
+
+Only needed once, and only into a database with nothing in it yet. Stop the app, keep both Neon strings in `.env.local`, then run:
+
+```bash
+npm run db:copy
+```
+
+It copies everything except sign-ins, and leaves your local data as it was. If anything fails, nothing is copied.
+
 ## 3. Hosting
 
 1. On Vercel, import the GitHub repository. Do not deploy yet if it lets you set variables first; otherwise the first deploy will simply fail to sign in.

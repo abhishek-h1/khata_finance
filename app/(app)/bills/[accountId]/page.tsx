@@ -4,11 +4,11 @@ import { z } from "zod";
 import { Amount, LedgerRow, PageBody, PageCover } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { getAccount } from "@/lib/data/accounts";
-import { cardBills, expectedBill, type Bill } from "@/lib/data/card-bills";
+import { cardBills, expectedAround, type Bill } from "@/lib/data/card-bills";
 import { listTransactions } from "@/lib/data/transactions";
 import { getDb } from "@/lib/db";
-import type { CardCycle } from "@/lib/domain/cards";
-import { formatDay, today } from "@/lib/domain/dates";
+import { BILL_DATE_SLACK, type CardCycle } from "@/lib/domain/cards";
+import { addDays, formatDay, today } from "@/lib/domain/dates";
 import { toRupeeInput } from "@/lib/domain/money";
 import { saveBill } from "../actions";
 import { BillForm } from "../bill-form";
@@ -25,7 +25,10 @@ export default async function CardPage({ params }: { params: Promise<{ accountId
   const account = z.uuid().safeParse(accountId).success ? await getAccount(db, accountId) : null;
   if (!account || account.kind !== "card" || !account.billingDay || !account.dueDay) notFound();
 
-  const { open, missing, bills } = await cardBills(db, account, today());
+  const day = today();
+  const { open, missing, bills } = await cardBills(db, account, day);
+  // Banks can send the bill a few days before the billing day.
+  const early = day >= addDays(open.cycle.end, -BILL_DATE_SLACK);
   const periods: Period[] = [
     { start: open.cycle.start, end: open.cycle.end, open: true },
     ...(missing ? [{ start: missing.cycle.start, end: missing.cycle.end, cycle: missing.cycle }] : []),
@@ -36,7 +39,7 @@ export default async function CardPage({ params }: { params: Promise<{ accountId
     periods.map(async (period) => ({
       ...period,
       rows: await listTransactions(db, { from: period.start, to: period.end, accountId: account.id }),
-      expected: period.open ? 0 : await expectedBill(db, account, { start: period.start, end: period.end, due: period.end }),
+      expected: !period.open || early ? await expectedAround(db, account, period.end) : {},
     })),
   );
 
@@ -69,17 +72,18 @@ export default async function CardPage({ params }: { params: Promise<{ accountId
                 ))}
               </ul>
             )}
-            {!running && (
+            {(!running || early) && (
               <details>
-                <summary className="disclosure min-h-11 py-2 text-link">{bill ? "Change this bill" : "Add this bill"}</summary>
+                <summary className="disclosure min-h-11 py-2 text-link">{running ? "The bill has already arrived" : bill ? "Change this bill" : "Add this bill"}</summary>
                 <BillForm
                   id={end}
-                  action={saveBill.bind(null, account.id, end)}
+                  action={saveBill.bind(null, account.id)}
                   expected={expected}
                   initial={{
-                    totalDue: toRupeeInput(bill?.totalDue ?? expected),
+                    billDate: running ? day : end,
+                    totalDue: bill ? toRupeeInput(bill.totalDue) : null,
                     minimumDue: bill?.minimumDue ? toRupeeInput(bill.minimumDue) : "",
-                    dueDate: bill?.dueDate ?? cycle?.due ?? end,
+                    dueDate: bill?.dueDate ?? cycle?.due ?? open.cycle.due,
                   }}
                   transactionsHref={`#p-${end}`}
                 />

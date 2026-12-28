@@ -51,3 +51,19 @@ it("updates a bill saved twice for the same period", async () => {
   expect(all.bills.map((row) => row.totalDue)).toEqual([90000]);
   expect(all.missing).toBeNull();
 });
+
+it("follows the date printed on the bill when it moves a few days", async () => {
+  await charge("2027-01-17", -40000);
+  await charge("2027-01-18", -7000);
+  await saveStatement(db, { accountId: card.id, periodEnd: "2027-01-17", totalDue: 40000, minimumDue: 0, dueDate: "2027-02-05" });
+  const late = (await listBills(db, "2027-01-20"))[0];
+  expect(late.missing).toBeNull();
+  expect([late.open.cycle.start, late.open.charged]).toEqual(["2027-01-18", 7000]);
+  // The next one arrives early, and is already counted as the February bill.
+  await saveStatement(db, { accountId: card.id, periodEnd: "2027-02-13", totalDue: 47000, minimumDue: 0, dueDate: "2027-03-05" });
+  const early = (await listBills(db, "2027-02-14"))[0];
+  expect(early.missing).toBeNull();
+  expect([early.open.cycle.start, early.open.cycle.end]).toEqual(["2027-02-14", "2027-03-15"]);
+  expect(early.bills.map((row) => [row.periodStart, row.periodEnd])).toEqual([["2027-01-18", "2027-02-13"], ["2026-12-16", "2027-01-17"]]);
+  await expect(saveStatement(db, { accountId: card.id, periodEnd: "2027-03-30", totalDue: 0, minimumDue: 0, dueDate: "2027-04-05" })).rejects.toThrow("bill date");
+});

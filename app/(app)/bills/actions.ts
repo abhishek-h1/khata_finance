@@ -8,7 +8,7 @@ import { recordRecurring } from "@/lib/data/recurring";
 import { TransactionError } from "@/lib/data/transactions";
 import { getDb } from "@/lib/db";
 import { billForm } from "@/lib/domain/bill-form";
-import { isDay } from "@/lib/domain/dates";
+import { isDay, today } from "@/lib/domain/dates";
 import { recordForm } from "@/lib/domain/recurring";
 import { formValues, parseForm, type FormState } from "@/lib/form";
 
@@ -26,12 +26,14 @@ export async function recordPayment(itemId: string, dueDate: string, _previous: 
   return {};
 }
 
-export async function saveBill(accountId: string, periodEnd: string, _previous: FormState, data: FormData): Promise<FormState> {
+export async function saveBill(accountId: string, _previous: FormState, data: FormData): Promise<FormState> {
   await requireUser();
   const form = parseForm(billForm, data);
   if (!form.ok) return form.state;
+  const { billDate, ...bill } = form.data;
+  if (billDate > today()) return { errors: { billDate: "Pick today or an earlier date" }, values: formValues(data) };
   try {
-    await saveStatement(await getDb(), { ...form.data, accountId: z.uuid().parse(accountId), periodEnd: z.string().refine(isDay).parse(periodEnd) });
+    await saveStatement(await getDb(), { ...bill, accountId: z.uuid().parse(accountId), periodEnd: billDate });
   } catch (error) {
     if (!(error instanceof TransactionError)) throw error;
     return { message: error.message, values: formValues(data) };

@@ -14,5 +14,5 @@ const owed = (empty: number | null) =>
   });
 
 export const billForm = z
-  .object({ totalDue: owed(null), minimumDue: owed(0), dueDate: z.string().refine(isDay, "Pick a date") })
+  .object({ billDate: z.string().refine(isDay, "Pick a date"), totalDue: owed(null), minimumDue: owed(0), dueDate: z.string().refine(isDay, "Pick a date") })
   .refine((value) => value.minimumDue <= value.totalDue, { path: ["minimumDue"], message: "The minimum cannot be more than the total" });

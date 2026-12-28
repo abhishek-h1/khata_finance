@@ -38,7 +38,7 @@ Example: you spend ₹3,000 on your card.
 - **Safe to spend** already subtracts what you owe on cards, so paying the bill does not lower it again.
 - **Never record a bill payment as Spending.** That would count it twice.
 - **The bill:** after the billing day, open **Bills**, tap "Add the bill for…", check the total and save. Then **Pay this bill**.
-- **Part payment:** pay a smaller amount. The bill shows what is left.
+- **The bill came a few days early or late:** set **Bill date** to the date printed on it. Purchases are split at that date, and you do not need to change the card. If it arrives early, open **All bills** and tap **The bill has already arrived**.\n- **Part payment:** pay a smaller amount. The bill shows what is left.
 - **A different total:** if the bill doesn't match what the app has recorded, tap **Check this period**. Add what is missing, including fees and interest, as Spending on the card.
 
 ## An EMI on your card

@@ -11,7 +11,8 @@
     "test": "vitest run",
     "check": "npm run lint && npm run typecheck && npm test",
     "db:generate": "drizzle-kit generate",
-    "db:setup": "tsx scripts/setup-db.ts"
+    "db:setup": "tsx scripts/setup-db.ts",
+    "db:copy": "tsx scripts/copy-data.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

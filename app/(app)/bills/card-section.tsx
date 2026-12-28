@@ -15,7 +15,7 @@ export function statusText(bill: Bill): string {
 }
 
 /** One card on the Bills page: new charges, the latest bill, and any bill still to be entered. */
-export function CardSection({ card: { account, open, missing, bills } }: { card: CardBills }) {
+export function CardSection({ card: { account, open, missing, bills }, expected }: { card: CardBills; expected: Record<string, number> }) {
   const latest = bills[0];
   const page = `/bills/${account.id}`;
   return (
@@ -45,9 +45,9 @@ export function CardSection({ card: { account, open, missing, bills } }: { card:
           <summary className="disclosure min-h-11 py-2 text-link">Add the bill for {formatDay(missing.cycle.start)} to {formatDay(missing.cycle.end)}</summary>
           <BillForm
             id={account.id}
-            action={saveBill.bind(null, account.id, missing.cycle.end)}
-            expected={missing.expected}
-            initial={{ totalDue: toRupeeInput(missing.expected), minimumDue: "", dueDate: missing.cycle.due }}
+            action={saveBill.bind(null, account.id)}
+            expected={expected}
+            initial={{ billDate: missing.cycle.end, totalDue: null, minimumDue: "", dueDate: missing.cycle.due }}
             transactionsHref={`${page}#p-${missing.cycle.end}`}
           />
         </details>

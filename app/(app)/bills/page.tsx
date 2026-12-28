@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Amount, ButtonLink, EmptyState, Ledger, PageBody, PageCover } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { listBills } from "@/lib/data/card-bills";
+import { expectedAround, listBills } from "@/lib/data/card-bills";
 import { upcoming } from "@/lib/data/recurring";
 import { getDb } from "@/lib/db";
 import { addDays, formatDay, today } from "@/lib/domain/dates";
@@ -17,7 +17,12 @@ export default async function BillsPage() {
   await requireUser();
   const day = today();
   const db = await getDb();
-  const cards = await listBills(db, day);
+  const cards = await Promise.all(
+    (await listBills(db, day)).map(async (card) => ({
+      card,
+      expected: card.missing ? await expectedAround(db, card.account, card.missing.cycle.end) : {},
+    })),
+  );
   // Recently missed payments stay listed until they are recorded.
   const due = (await upcoming(db, addDays(day, -RECORD_WINDOW_DAYS), addDays(day, 30))).filter(
     (row) => row.dueDate >= day || !row.recorded,
@@ -27,7 +32,7 @@ export default async function BillsPage() {
     <>
       <PageCover title="Bills" action={<ButtonLink look="onCover" href="/bills/repeating">Repeating</ButtonLink>} />
       <PageBody>
-        {cards.map((card) => <CardSection key={card.account.id} card={card} />)}
+        {cards.map(({ card, expected }) => <CardSection key={card.account.id} card={card} expected={expected} />)}
         {due.length === 0 ? (
           <EmptyState title="Nothing due in the next 30 days" action={<ButtonLink href="/bills/repeating/new">Add repeating payment</ButtonLink>}>
             Add salary, rent, EMIs, SIPs and subscriptions once, then record each with a tap.
