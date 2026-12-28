@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { saveStatement } from "@/lib/data/card-bills";
-import { recordRecurring } from "@/lib/data/recurring";
+import { linkRecurring, recordRecurring } from "@/lib/data/recurring";
 import { TransactionError } from "@/lib/data/transactions";
 import { getDb } from "@/lib/db";
 import { billForm } from "@/lib/domain/bill-form";
@@ -21,6 +21,19 @@ export async function recordPayment(itemId: string, dueDate: string, _previous: 
   } catch (error) {
     if (!(error instanceof TransactionError)) throw error;
     return { message: error.message, values: formValues(data) };
+  }
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Marks an entry that is already there as the payment, so nothing is added twice. */
+export async function linkPayment(itemId: string, dueDate: string, transactionId: string): Promise<FormState> {
+  await requireUser();
+  try {
+    await linkRecurring(await getDb(), z.uuid().parse(itemId), z.string().refine(isDay).parse(dueDate), z.uuid().parse(transactionId));
+  } catch (error) {
+    if (!(error instanceof TransactionError)) throw error;
+    return { message: error.message };
   }
   revalidatePath("/", "layout");
   return {};

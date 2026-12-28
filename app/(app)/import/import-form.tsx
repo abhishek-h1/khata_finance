@@ -123,7 +123,7 @@ export function ImportForm({ accounts, categories, rules }: { accounts: Account[
       )}
 
       {statement && preview ? (
-        <Review accountId={accountId} fileName={chosen!.name} statement={statement} preview={preview} gap={gap} categories={categories} rules={rules} />
+        <Review accountId={accountId} accounts={accounts} fileName={chosen!.name} statement={statement} preview={preview} gap={gap} categories={categories} rules={rules} />
       ) : (
         statement && (
           <>

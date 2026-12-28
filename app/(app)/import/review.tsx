@@ -8,7 +8,7 @@ import type { ImportCounts, PreviewRow } from "@/lib/data/imports";
 import type { CategoryRule } from "@/lib/data/rules";
 import { formatDay } from "@/lib/domain/dates";
 import type { Decision } from "@/lib/domain/import-form";
-import { rulesFor, suggestPattern } from "@/lib/domain/merchant";
+import { isCardBillPayment, isCardPaymentReceived, rulesFor, suggestPattern } from "@/lib/domain/merchant";
 import { categoryFor } from "@/lib/domain/statement";
 import type { Statement } from "@/lib/import/layout";
 import { rememberRule } from "../categories/rules/actions";
@@ -16,6 +16,7 @@ import { saveRows } from "./actions";
 
 type Props = {
   accountId: string;
+  accounts: { id: string; name: string; kind: string }[];
   fileName: string;
   statement: Statement;
   preview: PreviewRow[];
@@ -24,16 +25,33 @@ type Props = {
   rules: CategoryRule[];
 };
 
-/** Transfers to confirm first, then new rows, matches, and rows already imported. */
-const rank = (row: PreviewRow) => (row.transfer ? 0 : row.status === "new" ? 1 : row.status === "match" ? 2 : 3);
+/** Stands for "yes, a card bill payment" while the account is still to be picked. */
+const UNPICKED = "";
 
-export function Review({ accountId, fileName, statement, preview, gap, categories, rules }: Props) {
+/** Transfers to confirm first, then new rows, matches, and rows already imported. */
+const rank = (row: PreviewRow) => (row.transfer || row.repeating ? 0 : row.status === "new" ? 1 : row.status === "match" ? 2 : 3);
+
+export function Review({ accountId, accounts, fileName, statement, preview, gap, categories, rules }: Props) {
+  const onCard = accounts.find((account) => account.id === accountId)?.kind === "card";
+  /** Where a card bill is paid from, or which card a bank payment is for. */
+  const others = accounts.filter((account) => account.kind === (onCard ? "bank" : "card"));
+  const only = others.length === 1 ? others[0].id : UNPICKED;
+  const looksLikeBill = (row: Statement["rows"][number]) => (onCard ? row.amount > 0 && isCardPaymentReceived(row.description) : row.amount < 0 && others.length > 0 && isCardBillPayment(row.description));
   /** Rows whose category the person picked, which may become a rule. */
   const [picked, setPicked] = useState<Record<number, boolean>>({});
   const [remembered, setRemembered] = useState<string[]>([]);
   const [decisions, setDecisions] = useState<Decision[]>(() => preview.map((_, index) => {
     const row = statement.rows[index];
-    return { action: "auto", categoryId: categoryFor(row.description, rulesFor(row.amount, rules)), transferWith: null };
+    const { repeating, transfer } = preview[index];
+    const same = repeating?.exact ? repeating.id : null;
+    const bill = !same && looksLikeBill(row);
+    return {
+      action: "auto",
+      categoryId: categoryFor(row.description, rulesFor(row.amount, rules)),
+      repeatingId: same,
+      transferWith: bill && transfer ? transfer.id : null,
+      movedWith: bill && !transfer ? only : null,
+    };
   }));
   const [saveAnyway, setSaveAnyway] = useState(false);
   const [result, setResult] = useState<{ counts?: ImportCounts; message?: string }>({});
@@ -84,10 +102,18 @@ export function Review({ accountId, fileName, statement, preview, gap, categorie
     );
   }
 
+  function pickAccount(index: number, id: string) {
+    // The rest are usually paid from the same place, so fill those still waiting.
+    setDecisions((all) => all.map((one, at) => (at === index || (id && one.movedWith === UNPICKED) ? { ...one, movedWith: id } : one)));
+  }
+
   function save() {
+    if (decisions.some((one, index) => one.movedWith === UNPICKED && one.action !== "skip" && !(preview[index].match && one.action === "auto"))) {
+      return setResult({ message: onCard ? "Pick the account each card bill was paid from, or untick the ones that are refunds." : "Pick the card each bill payment was for, or untick the ones that are not." });
+    }
     startSaving(async () => {
       try {
-        setResult(await saveRows({ accountId, fileName: fileName.slice(0, 200), rows: statement.rows, opening: statement.opening, closing: statement.closing, decisions, saveAnyway }));
+        setResult(await saveRows({ accountId, fileName: fileName.slice(0, 200), rows: statement.rows, opening: statement.opening, closing: statement.closing, decisions: decisions.map((one) => ({ ...one, movedWith: one.movedWith || null })), saveAnyway }));
       } catch {
         setResult({ message: "Not saved. Check your connection and try again." });
       }
@@ -111,11 +137,14 @@ export function Review({ accountId, fileName, statement, preview, gap, categorie
       <ul className="divide-y divide-rule border-y border-rule">
         {order.map((index) => {
           const row = statement.rows[index];
-          const { match, transfer } = preview[index];
+          const { match, transfer, repeating } = preview[index];
           const decision = decisions[index];
           const skipped = decision.action === "skip";
           const updating = match && decision.action === "auto";
           const pattern = offer(index);
+          const isRepeating = Boolean(decision.repeatingId);
+          const isBill = decision.movedWith !== null && decision.movedWith !== undefined;
+          const wantsCategory = !updating && !skipped && !decision.transferWith && !isBill && !(isRepeating && (repeating!.isTransfer || repeating!.hasCategory));
           return (
             <li key={index} className="grid gap-2 py-3">
               <div className="flex items-start justify-between gap-4">
@@ -132,13 +161,33 @@ export function Review({ accountId, fileName, statement, preview, gap, categorie
                   Not the same, add as new
                 </label>
               )}
-              {transfer && !skipped && (
+              {repeating && !skipped && (
+                <label className="flex min-h-11 items-center gap-3">
+                  <input type="checkbox" className="size-5" checked={isRepeating} onChange={(event) => change(index, { repeatingId: event.target.checked ? repeating.id : null, transferWith: null, movedWith: null })} />
+                  <span className="min-w-0 break-words">Your repeating payment {repeating.name}, due {formatDay(repeating.dueDate)}</span>
+                </label>
+              )}
+              {transfer && !skipped && !isRepeating && !isBill && (
                 <label className="flex min-h-11 items-center gap-3">
                   <input type="checkbox" className="size-5" checked={decision.transferWith === transfer.id} onChange={(event) => change(index, { transferWith: event.target.checked ? transfer.id : null })} />
                   Transfer {row.amount > 0 ? "from" : "to"} {transfer.accountName}, {formatDay(transfer.date)}
                 </label>
               )}
-              {!updating && !skipped && !decision.transferWith && (
+              {!updating && !skipped && !isRepeating && !decision.transferWith && (onCard ? row.amount > 0 : isBill || looksLikeBill(row)) && (
+                <>
+                  <label className="flex min-h-11 items-center gap-3">
+                    <input type="checkbox" className="size-5" checked={isBill} onChange={(event) => change(index, { movedWith: event.target.checked ? only : null })} />
+                    {onCard ? "Card bill payment, not a refund" : "Card bill payment, not spending"}
+                  </label>
+                  {isBill && (
+                    <SelectField label={onCard ? "Paid from" : "Which card"} name={`moved-${index}`} value={decision.movedWith ?? UNPICKED} onChange={(event) => pickAccount(index, event.target.value)}>
+                      <option value={UNPICKED}>{onCard ? "Pick an account" : "Pick a card"}</option>
+                      {others.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+                    </SelectField>
+                  )}
+                </>
+              )}
+              {wantsCategory && (
                 row.amount < 0 ? (
                   <CategorySelect label="Category" name={`category-${index}`} kind="expense" categories={categories} value={decision.categoryId ?? ""} onChange={(event) => choose(index, event.target.value || null)} />
                 ) : (
@@ -152,7 +201,7 @@ export function Review({ accountId, fileName, statement, preview, gap, categorie
                   </SelectField>
                 )
               )}
-              {pattern && !skipped && !updating && !decision.transferWith && (
+              {pattern && wantsCategory && (
                 remembered.includes(pattern) ? (
                   <p role="status">Rule saved for {pattern}.</p>
                 ) : (

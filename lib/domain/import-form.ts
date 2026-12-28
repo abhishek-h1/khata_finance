@@ -19,7 +19,12 @@ export const importRows = z.array(row).min(1).max(MAX_ROWS);
 const decision = z.object({
   action: z.enum(["auto", "new", "skip"]),
   categoryId: z.uuid().nullable(),
+  /** An entry already recorded in another account that is the other side of this row. */
   transferWith: z.uuid().nullable(),
+  /** The repeating payment this row is. */
+  repeatingId: z.uuid().nullable().optional(),
+  /** Another of the person's own accounts that the money came from or went to. */
+  movedWith: z.uuid().nullable().optional(),
 });
 
 export const importRequest = z.object({

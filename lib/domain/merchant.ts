@@ -47,3 +47,13 @@ export function shortName(merchant: string): string {
   const name = suggestPattern(merchant);
   return name ? name.replace(/(^|\s)\p{L}/gu, (letter) => letter.toUpperCase()) : merchant;
 }
+
+/** Money in on a card statement that is the bill being paid, rather than a refund from a shop. */
+export function isCardPaymentReceived(description: string): boolean {
+  return /\b(payment|pymt|pmt|autopay|auto debit|bbps|billdesk|neft|imps|net ?banking)\b/i.test(description) && !/refund|revers|cashback|reward/i.test(description);
+}
+
+/** Money out of a bank account that pays a card bill. */
+export function isCardBillPayment(description: string): boolean {
+  return /credit card|\bcard (bill|payment|pymt)\b|\bcc\b.*(pay|bill)|\bcred\b/i.test(description) && !/refund|revers/i.test(description);
+}

@@ -83,6 +83,18 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
             <ButtonLink look="plain" href="/accounts/new" className="mt-3">Add an investment account</ButtonLink>
           </details>
         )}
+        {kind === "expense" && transaction.amount > 0 && !transaction.transferId && all.find((account) => account.id === transaction.accountId)?.kind === "card" && (
+          <details className="border-t border-rule pt-4">
+            <summary className="disclosure min-h-11 py-2 text-link">This was a card bill payment</summary>
+            <p className="pt-2 text-ink-soft">It will stop counting as a refund, and the bill will show it as paid.</p>
+            <ConvertForm
+              received
+              accounts={all.filter((account) => !account.archived && ["bank", "cash", "wallet"].includes(account.kind)).map(({ id, name, kind }) => ({ id, name, kind }))}
+              categories={tree}
+              save={makeTransfer.bind(null, transaction.id)}
+            />
+          </details>
+        )}
         {!transaction.transferId && (
           <details className="border-t border-rule pt-4">
             <summary className="disclosure min-h-11 py-2 text-debit">Delete</summary>

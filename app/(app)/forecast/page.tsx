@@ -91,8 +91,8 @@ export default async function ForecastPage() {
         </div>
 
         {scenarios.length > 0 && (
-          <div className="card px-3 py-1">
-          <table className="w-full text-[0.875rem]">
+          <div className="card overflow-x-auto px-3 py-1">
+          <table className="w-full text-[0.875rem] [&_td]:pl-3 [&_th+th]:pl-3">
             <caption className="pt-2 pb-1 text-left text-base font-extrabold">Compare</caption>
             <thead>
               <tr className="border-b border-rule text-right align-bottom">
@@ -119,8 +119,8 @@ export default async function ForecastPage() {
           </div>
         )}
 
-        <div className="card px-3 py-1">
-        <table className="w-full text-[0.875rem]">
+        <div className="card overflow-x-auto px-3 py-1">
+        <table className="w-full text-[0.875rem] [&_td]:pl-3 [&_th+th]:pl-3">
           <caption className="sr-only">Balance month by month</caption>
           <thead>
             <tr className="border-b border-rule text-right text-ink-soft">
@@ -177,7 +177,7 @@ export default async function ForecastPage() {
                   ? "There are not three full months of history yet, so this comes from your budgets."
                   : "The average of the last three full months, without one-time purchases or repeating items."}{" "}
                 {input.usualOnCards !== 0 && `${formatPaise(-input.usualOnCards)} of it goes on cards and leaves the bank a month later. `}
-                <Link href="/budgets" className="text-link underline">Budgets</Link>
+                <Link href="/budgets" className="flex min-h-11 w-fit items-center text-link underline">Budgets</Link>
               </p>
             </div>
             <Ledger title="Paid from the bank in the first month">

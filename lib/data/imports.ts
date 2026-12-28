@@ -4,9 +4,11 @@ import { accounts, categories, importBatches, importChanges, transactions, trans
 import { addDays, daysBetween, type Day } from "@/lib/domain/dates";
 import type { Decision } from "@/lib/domain/import-form";
 import type { Paise } from "@/lib/domain/money";
+import { pairDue, RECORD_WINDOW_DAYS } from "@/lib/domain/recurring";
 import { fingerprints, maskNumbers, matchRows, reconcile, type StatementRow } from "@/lib/domain/statement";
+import { getRecurring, upcoming, usualAmount } from "./recurring";
 import { createTransaction, TransactionError, type Split, type Transaction } from "./transactions";
-import { linkAsTransfer } from "./transfers";
+import { convertToTransfer, linkAsTransfer, otherSide } from "./transfers";
 
 export type OtherEntry = { id: string; date: Day; label: string };
 export type PreviewRow = {
@@ -14,7 +16,9 @@ export type PreviewRow = {
   /** The entry that would be updated. */
   match: OtherEntry | null;
   /** The other side of a likely transfer, in another account. */
-  transfer: (OtherEntry & { accountName: string }) | null;
+  transfer: (OtherEntry & { accountId: string; accountName: string }) | null;
+  /** The repeating payment this row probably is. `exact` when the amount is the usual one. */
+  repeating: { id: string; name: string; dueDate: Day; isTransfer: boolean; hasCategory: boolean; exact: boolean } | null;
 };
 
 const clean = (rows: StatementRow[]) => rows.map((row) => ({ ...row, description: maskNumbers(row.description) }));
@@ -41,7 +45,7 @@ export async function previewImport(db: Db, accountId: string, input: StatementR
   const results = matchRows(prints, rows, [...own.values()]);
 
   const used = new Set<string>();
-  return rows.map((row, index) => {
+  const preview: PreviewRow[] = rows.map((row, index) => {
     const result = results[index];
     const found = result.status === "match" ? own.get(result.transactionId)! : null;
     let transfer: PreviewRow["transfer"] = null;
@@ -52,16 +56,30 @@ export async function previewImport(db: Db, accountId: string, input: StatementR
         .sort((a, b) => gap(a.entry.date) - gap(b.entry.date))[0];
       if (other) {
         used.add(other.entry.id);
-        transfer = { id: other.entry.id, date: other.entry.date, label: other.entry.merchant, accountName: other.accountName };
+        transfer = { id: other.entry.id, date: other.entry.date, label: other.entry.merchant, accountId: other.entry.accountId, accountName: other.accountName };
       }
     }
-    return { status: result.status, match: found && { id: found.id, date: found.date, label: found.merchant }, transfer };
+    return { status: result.status, match: found && { id: found.id, date: found.date, label: found.merchant }, transfer, repeating: null };
   });
+
+  const due = (await upcoming(db, addDays(dates[0], -RECORD_WINDOW_DAYS), addDays(dates[dates.length - 1], RECORD_WINDOW_DAYS))).filter(
+    (one) => !one.recorded && one.item.accountId === accountId,
+  );
+  const fresh = rows.map((_, index) => index).filter((index) => preview[index].status === "new");
+  for (const pair of pairDue(due.map(({ item, dueDate }) => ({ amount: usualAmount(item), dueDate })), fresh.map((index) => rows[index]))) {
+    const { item, dueDate } = due[pair.due];
+    const row = preview[fresh[pair.entry]];
+    // A SIP to one account can't also be the other side of an entry in a different one.
+    if (item.kind === "transfer" && row.transfer && row.transfer.accountId !== item.toAccountId) continue;
+    row.repeating = { id: item.id, name: item.name, dueDate, isTransfer: item.kind === "transfer", hasCategory: item.categoryId !== null, exact: pair.exact };
+  }
+  return preview;
 }
 
 /** A transaction and its splits, as kept for undoing. */
 type Snapshot = Omit<Transaction, "createdAt"> & { createdAt: string; splits: Split[] };
-type Change = { before: Snapshot | null; after: Snapshot };
+/** `other` marks the second half of a transfer, which was not a row of the file. */
+type Change = { before: Snapshot | null; after: Snapshot; other?: true };
 
 async function snapshot(db: Db, id: string): Promise<Snapshot | null> {
   const [row] = await db.select().from(transactions).where(eq(transactions.id, id));
@@ -102,11 +120,11 @@ export async function saveImport(
       .insert(importBatches)
       .values({ accountId: account.id, fileName: input.fileName, openingBalance: input.opening, closingBalance: input.closing })
       .returning({ id: importBatches.id });
-    const remember = (before: Snapshot | null, after: Snapshot) =>
-      tx.insert(importChanges).values({ batchId: batch.id, transactionId: after.id, previous: { before, after } satisfies Change });
+    const remember = (before: Snapshot | null, after: Snapshot, other?: true) =>
+      tx.insert(importChanges).values({ batchId: batch.id, transactionId: after.id, previous: { before, after, other } satisfies Change });
 
     for (const [index, row] of rows.entries()) {
-      const { status, match, transfer } = preview[index];
+      const { status, match, transfer, repeating } = preview[index];
       const choice = input.decisions[index];
       const bank = { reference: row.reference, fingerprint: prints[index], importBatchId: batch.id };
       if (status === "duplicate") {
@@ -119,11 +137,14 @@ export async function saveImport(
         await remember(before, (await snapshot(tx, match.id))!);
         counts.matched += 1;
       } else {
-        const partner = choice.transferWith && transfer?.id === choice.transferWith ? transfer.id : null;
-        if (choice.transferWith && !partner) throw new TransactionError("A transfer you picked is no longer available. Review again.");
-        const chosen = !partner && choice.categoryId
-          ? (await tx.select().from(categories).where(eq(categories.id, choice.categoryId)))[0]
-          : null;
+        if (choice.repeatingId && repeating?.id !== choice.repeatingId) throw new TransactionError("A repeating payment you picked is no longer available. Review again.");
+        const item = choice.repeatingId ? await getRecurring(tx, choice.repeatingId) : null;
+        if (choice.transferWith && transfer?.id !== choice.transferWith) throw new TransactionError("A transfer you picked is no longer available. Review again.");
+        // A repeating payment already says whether money was spent, earned or moved.
+        const movedWith = item ? item.toAccountId : (choice.movedWith ?? null);
+        const partner = item && !movedWith ? null : (choice.transferWith ?? (movedWith && (await otherSide(tx, row, movedWith))));
+        const categoryId = partner || movedWith ? null : (item?.categoryId ?? choice.categoryId);
+        const chosen = categoryId ? (await tx.select().from(categories).where(eq(categories.id, categoryId)))[0] : null;
         // Money back on a card, or into a spending category, is a refund.
         const kind = row.amount < 0 ? "expense" : chosen ? (chosen.kind === "expense" ? "expense" : "income") : account.kind === "card" ? "expense" : "income";
         const id = await createTransaction(tx, {
@@ -136,11 +157,15 @@ export async function saveImport(
           oneTime: false,
           splits: [{ categoryId: chosen?.id ?? null, amount: row.amount }],
         });
-        await tx.update(transactions).set({ ...bank, source: "import" }).where(eq(transactions.id, id));
+        await tx.update(transactions).set({ ...bank, source: "import", recurringItemId: item?.id ?? null }).where(eq(transactions.id, id));
         if (partner) {
           const before = await snapshot(tx, partner);
-          await linkAsTransfer(tx, id, partner);
+          await linkAsTransfer(tx, id, partner, item?.categoryId ?? null);
           await remember(before, (await snapshot(tx, partner))!);
+        } else if (movedWith) {
+          const transferId = await convertToTransfer(tx, id, movedWith, item?.categoryId ?? null);
+          const [other] = await tx.select({ id: transactions.id }).from(transactions).where(and(eq(transactions.transferId, transferId), ne(transactions.id, id)));
+          await remember(null, (await snapshot(tx, other.id))!, true);
         }
         await remember(null, (await snapshot(tx, id))!);
         counts.added += 1;
@@ -177,13 +202,14 @@ export async function undoImport(db: Db, batchId: string, force = false): Promis
       id: row.transactionId,
       ...(row.previous as Change),
     }));
-    let edited = changes.filter((change) => change.before === null).length < batch.addedCount;
+    let edited = changes.filter((change) => change.before === null && !change.other).length < batch.addedCount;
     for (const change of changes) {
       const now = (await snapshot(tx, change.id))!;
       if (now.transferId && now.transferId !== change.after.transferId) {
         throw new TransactionError("A row from this import was later made into a transfer. Delete that transfer or undo the later import first.");
       }
-      if (editable(now) !== editable(change.after)) edited = true;
+      // A later import that recognised this entry would lose it too.
+      if (editable(now) !== editable(change.after) || now.importBatchId !== change.after.importBatchId) edited = true;
     }
     if (edited && !force) return "edited";
 

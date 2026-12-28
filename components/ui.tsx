@@ -120,11 +120,11 @@ export function TextField({ label, name, id = name, hint, error, ...props }: Fie
   );
 }
 
-export function SelectField({ label, name, hint, error, children, ...props }: FieldProps & ComponentProps<"select">) {
+export function SelectField({ label, name, id = name, hint, error, children, ...props }: FieldProps & ComponentProps<"select">) {
   return (
-    <Field label={label} name={name} hint={hint} error={error}>
+    <Field label={label} name={name} id={id} hint={hint} error={error}>
       <div className="relative">
-        <select id={name} name={name} aria-invalid={error ? true : undefined} aria-describedby={describedBy(name, hint, error)} {...props} className={cx(control, "appearance-none pr-10")}>
+        <select id={id} name={name} aria-invalid={error ? true : undefined} aria-describedby={describedBy(id, hint, error)} {...props} className={cx(control, "appearance-none pr-10")}>
           {children}
         </select>
         <ChevronDown aria-hidden size={18} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-soft" />

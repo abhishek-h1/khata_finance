@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import { Amount, ButtonLink, EmptyState, Ledger, PageBody, PageCover } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { expectedAround, listBills } from "@/lib/data/card-bills";
-import { upcoming } from "@/lib/data/recurring";
+import { looksPaid, upcoming } from "@/lib/data/recurring";
 import { getDb } from "@/lib/db";
-import { addDays, formatDay, today } from "@/lib/domain/dates";
+import { addDays, formatDay, monthOf, today } from "@/lib/domain/dates";
+import { shortName } from "@/lib/domain/merchant";
 import { toRupeeInput } from "@/lib/domain/money";
 import { RECORD_WINDOW_DAYS } from "@/lib/domain/recurring";
-import { recordPayment } from "./actions";
+import { linkPayment, recordPayment } from "./actions";
 import { CardSection } from "./card-section";
+import { LinkForm } from "./link-form";
 import { RecordForm } from "./record-form";
 
 export const metadata: Metadata = { title: "Bills" };
@@ -28,11 +30,32 @@ export default async function BillsPage() {
     (row) => row.dueDate >= day || !row.recorded,
   );
 
+  // The forecast counts everything due since the first of the month, so look back at least that far.
+  const recent = addDays(day, -RECORD_WINDOW_DAYS);
+  const monthStart = `${monthOf(day)}-01`;
+  const paid = await looksPaid(db, monthStart < recent ? monthStart : recent, addDays(day, RECORD_WINDOW_DAYS));
+
   return (
     <>
       <PageCover title="Bills" action={<ButtonLink look="onCover" href="/bills/repeating">Repeating</ButtonLink>} />
       <PageBody>
         {cards.map(({ card, expected }) => <CardSection key={card.account.id} card={card} expected={expected} />)}
+        {paid.length > 0 && (
+          <Ledger title="Looks already paid">
+            {paid.map(({ item, dueDate, entry }) => (
+              <li key={`${item.id}-${dueDate}`} className="py-3">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="min-w-0">
+                    <span className="block truncate">{item.name}, due {formatDay(dueDate)}</span>
+                    <span className="block text-[0.9375rem] break-words text-ink-soft">Your entry: {shortName(entry.merchant) || entry.note || "no name"}, {formatDay(entry.date)}</span>
+                  </span>
+                  <Amount value={entry.amount} plus />
+                </div>
+                <LinkForm action={linkPayment.bind(null, item.id, dueDate, entry.id)} name={item.name} />
+              </li>
+            ))}
+          </Ledger>
+        )}
         {due.length === 0 ? (
           <EmptyState title="Nothing due in the next 30 days" action={<ButtonLink href="/bills/repeating/new">Add repeating payment</ButtonLink>}>
             Add salary, rent, EMIs, SIPs and subscriptions once, then record each with a tap.

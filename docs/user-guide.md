@@ -64,7 +64,7 @@ Under **Bills → Repeating**, add:
 ## Repeating payments
 
 - Add them under **Bills → Repeating**.
-- When one is paid, tap **Record it** on the Bills page. Nothing is recorded on its own.
+- When one is paid, tap **Record it** on the Bills page. Nothing is recorded on its own. If you import that account's statements, skip this and let the import recognise the payment.
 - The app does not send reminders yet.
 
 ## Importing a statement
@@ -75,7 +75,9 @@ Excel and CSV files work. Card PDF statements are not supported yet.
 2. Check the columns and preview, then review.
 3. On the review screen:
    - "Updates your entry" means you had already typed it, so it is not added twice.
-   - If a row is offered as a **Transfer** (such as a card bill payment), tick it. If a bill payment is not offered, tick **Skip this row** and record it with **Pay this card**.
+   - **Your repeating payment** means the row is your salary, rent or SIP. It is ticked for you when the amount is the usual one. Leave it ticked so it is not counted again.
+   - **Card bill payment** is ticked for rows that look like one. Pick the account that paid it. Untick it for a refund.
+   - If a row is offered as a **Transfer** between your accounts, tick it.
    - Pick categories. **Always use this for…** remembers your choice.
 4. **Save import.** To reverse it, go to **Settings → Import history → Undo this import**.
 
@@ -131,5 +133,13 @@ Open **Accounts → Savings goals**. Add what you are saving for, the amount and
 
 Open the entry and tap **This was an investment or transfer**. Pick where the money went, then **Make it a transfer**. It stops counting as spending, and your bank balance stays the same. For future months, set the SIP's type to **Transfer** under **Bills → Repeating**.
 
-To move several at once, such as a year of SIPs, open **Sort categories**, tap **These were investments or transfers** under that name, pick the account and tap **Move all**. Newly imported SIPs arrive as spending again, so move them the same way.
+To move several at once, such as a year of SIPs, open **Sort categories**, tap **These were investments or transfers** under that name, pick the account and tap **Move all**. For later imports, add the SIP under **Bills → Repeating** as a **Transfer** and the review screen will recognise it.
+
+## A payment you already have is still shown as due
+
+Open **Bills**. Under **Looks already paid**, tap **Yes, same payment**. Don't use **Record it**, which would add it a second time.
+
+## A card bill payment recorded as a refund
+
+Open the entry on the card, tap **This was a card bill payment**, pick the account that paid it, then **Make it a transfer**.
 

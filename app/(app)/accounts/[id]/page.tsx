@@ -7,6 +7,7 @@ import { listAccounts } from "@/lib/data/accounts";
 import { listValuations } from "@/lib/data/valuations";
 import { getDb } from "@/lib/db";
 import { formatDay, today } from "@/lib/domain/dates";
+import { toRupeeInput } from "@/lib/domain/money";
 import { AccountForm } from "../account-form";
 import { archiveAccount, removeValue, saveAccount, saveRealBalance, saveValue } from "../actions";
 import { BalanceForm } from "../balance-form";
@@ -24,7 +25,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const owed = account.kind === "card" || account.kind === "loan";
   const typed = account.kind === "investment" || account.kind === "loan";
   const history = typed ? await listValuations(await getDb(), account.id) : [];
-  const rupees = (paise: number | null) => (paise === null ? "" : (paise / 100).toFixed(2).replace(/\.00$/, ""));
+  const rupees = (paise: number | null) => (paise === null ? "" : (paise < 0 ? "-" : "") + toRupeeInput(paise));
 
   return (
     <>

@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { addDays, addMonths, dayInMonth, isDay, monthOf, type Day } from "./dates";
+import { addDays, addMonths, dayInMonth, daysBetween, isDay, monthOf, type Day } from "./dates";
 import { recurringInMonth, type Recurrence } from "./forecast";
-import { parseRupees } from "./money";
+import { parseRupees, type Paise } from "./money";
 
 /** A payment counts as recorded when it is dated this close to the due date. */
 export const RECORD_WINDOW_DAYS = 10;
@@ -21,6 +21,35 @@ export function dueDates(item: Omit<Recurrence, "amount">, from: Day, to: Day): 
     if (due >= first && due <= to && (!item.endDate || due <= item.endDate)) dates.push(due);
   }
   return dates;
+}
+
+/** Same direction, and within a tenth of the usual amount. */
+export const nearAmount = (usual: Paise, amount: Paise) => usual < 0 === amount < 0 && Math.abs(usual - amount) * 10 <= Math.abs(usual);
+
+/**
+ * Pairs due dates with entries that could be their payment, using each one once. Exact amounts go
+ * first, then the closest dates. Gives back the positions in each list.
+ */
+export function pairDue(
+  dues: { amount: Paise; dueDate: Day }[],
+  entries: { amount: Paise; date: Day }[],
+  fits: (due: number, entry: number) => boolean = (due, entry) => nearAmount(dues[due].amount, entries[entry].amount),
+): { due: number; entry: number; exact: boolean }[] {
+  const pairs = dues.flatMap(({ amount, dueDate }, due) =>
+    entries.flatMap((one, entry) => {
+      const gap = Math.abs(daysBetween(dueDate, one.date));
+      return gap <= RECORD_WINDOW_DAYS && fits(due, entry) ? [{ due, entry, gap, exact: one.amount === amount }] : [];
+    }),
+  );
+  pairs.sort((a, b) => Number(b.exact) - Number(a.exact) || a.gap - b.gap);
+  const usedDues = new Set<number>();
+  const usedEntries = new Set<number>();
+  return pairs.flatMap(({ due, entry, exact }) => {
+    if (usedDues.has(due) || usedEntries.has(entry)) return [];
+    usedDues.add(due);
+    usedEntries.add(entry);
+    return [{ due, entry, exact }];
+  });
 }
 
 export const FREQUENCIES = { monthly: "Every month", quarterly: "Every 3 months", yearly: "Every year" } as const;
