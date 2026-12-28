@@ -45,3 +45,7 @@ next-env.d.ts
 /samples/*
 !/samples/README.md
 !.env.example
+
+# Downloaded backups
+khata-backup*
+khata-transactions*

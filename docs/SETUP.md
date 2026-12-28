@@ -70,6 +70,31 @@ Do not add `DEV_SKIP_SIGN_IN`. The production app ignores it anyway.
 - [ ] Opening `/accounts` in a private window goes to the sign-in page.
 - [ ] On the iPhone, open the address in Safari, tap Share, then Add to Home Screen.
 
+## 7. Reminders and the daily job
+
+1. Make a pair of keys on your computer:
+
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+
+2. Add these in Vercel for **Production**, then redeploy:
+
+   | Name | Value |
+   | --- | --- |
+   | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | The public key |
+   | `VAPID_PRIVATE_KEY` | The private key |
+   | `VAPID_SUBJECT` | `mailto:` and your email, or your app's `https://` address |
+   | `CRON_SECRET` | Output of `openssl rand -base64 32` |
+
+3. On the iPhone, open Khata from the home screen, go to **Settings → Reminders**, tap **Turn on reminders**, then **Send a test**.
+
+Vercel runs the job once a day between 8 and 9 am in India. It records your net worth and sends that day's reminders. Changing the keys later signs every device off, so turn reminders on again.
+
+## 8. Backups
+
+See [BACKUP.md](BACKUP.md).
+
 ## After a prompt changes the database
 
 When a prompt adds a file to `drizzle/`, run `npm run db:setup` with the Neon strings set, **before** you push. It is safe to run more than once.

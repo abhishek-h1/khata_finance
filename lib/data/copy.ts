@@ -1,4 +1,4 @@
-import { count, getTableName, isNotNull, isNull } from "drizzle-orm";
+import { count, getTableName } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import type { Db } from "../db/index";
 import * as s from "../db/schema";
@@ -16,8 +16,8 @@ const STARTERS: PgTable[] = [s.settings, s.categories];
 
 const size = async (db: Db, table: PgTable) => (await db.select({ rows: count() }).from(table))[0].rows;
 
-/** Copies everything except sign-ins into an empty database. All of it arrives, or none of it. */
-export async function copyData(source: Db, target: Db): Promise<Record<string, number>> {
+/** Fills an empty database, table by table. All of it arrives, or none of it. */
+export async function fillEmpty(target: Db, tables: PgTable[], rowsOf: (table: PgTable) => Promise<Record<string, unknown>[]>): Promise<Record<string, number>> {
   return target.transaction(async (tx) => {
     const to = tx as unknown as Db;
     for (const table of COPIED) {
@@ -29,19 +29,19 @@ export async function copyData(source: Db, target: Db): Promise<Record<string, n
     await to.delete(s.settings);
 
     const copied: Record<string, number> = {};
-    for (const table of COPIED) {
+    for (const table of tables) {
+      const found = await rowsOf(table);
       // Main categories go before the subcategories that point to them.
-      const rows: Record<string, unknown>[] =
-        table === s.categories
-          ? [
-              ...(await source.select().from(s.categories).where(isNull(s.categories.parentId))),
-              ...(await source.select().from(s.categories).where(isNotNull(s.categories.parentId))),
-            ]
-          : await source.select().from(table);
+      const rows = table === s.categories ? [...found.filter((row) => !row.parentId), ...found.filter((row) => row.parentId)] : found;
       for (let start = 0; start < rows.length; start += 500) await to.insert(table).values(rows.slice(start, start + 500));
       if ((await size(to, table)) !== rows.length) throw new Error(`"${getTableName(table)}" did not copy fully. Nothing was copied.`);
       copied[getTableName(table)] = rows.length;
     }
     return copied;
   });
+}
+
+/** Copies everything except sign-ins into an empty database. */
+export async function copyData(source: Db, target: Db): Promise<Record<string, number>> {
+  return fillEmpty(target, COPIED, (table) => source.select().from(table));
 }

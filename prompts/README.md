@@ -37,8 +37,8 @@ If a model fails the same check twice, stop it, go back to the last commit, and 
 | [x] | 13 What-if scenarios | sonnet | 12 |
 | [x] | 14 Net worth | haiku | 04 |
 | [x] | 15 Home screen and settings | sonnet | 06, 11, 14 |
-| [ ] | 16 Reminders and the daily job | sonnet | 06, 14, app online |
-| [ ] | 17 Export, backup and restore | sonnet | 16 |
+| [x] | 16 Reminders and the daily job | sonnet | 06, 14, app online |
+| [x] | 17 Export, backup and restore | sonnet | 16 |
 | [ ] | 18 Final review | opus | all |
 
 Use sonnet wherever haiku is listed if you would rather not switch.

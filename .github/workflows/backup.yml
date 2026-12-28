@@ -1,0 +1,63 @@
+name: Backup
+
+on:
+  schedule:
+    - cron: "17 21 * * 6" # Sunday, about 2:47 am in India
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Anyone can download files from a public repository's jobs, even if they can't open them.
+      - name: Stop if the repository is public
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" != "true" ]; then
+            echo "::error::Make this repository private before backing up. See docs/BACKUP.md."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+
+      # The backup goes straight into openssl, so it is never written to disk unencrypted.
+      - name: Export and encrypt
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ "${#BACKUP_PASSPHRASE}" -lt 16 ]; then
+            echo "::error::Set BACKUP_PASSPHRASE to at least 16 characters. See docs/BACKUP.md."
+            exit 1
+          fi
+          npx --no-install tsx scripts/backup.ts | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -salt -pass env:BACKUP_PASSPHRASE -out khata-backup.json.enc
+
+      - name: Check that it opens
+        shell: bash
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -pass env:BACKUP_PASSPHRASE -in khata-backup.json.enc | npx --no-install tsx scripts/backup.ts --check
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: khata-backup
+          path: khata-backup.json.enc
+          retention-days: 90
+          if-no-files-found: error
